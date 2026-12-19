@@ -57559,7 +57559,7 @@ function choose(index){
 const $=id=>document.getElementById(id);
 const view=$('scene'), renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:true,preserveDrawingBuffer:true});
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-200,200,200,-200,1,3000);
-let box,inner=false,loaded=true,t=0,yaw=-17,pitch=36,zoom=1,anim=0,frame=0,kind=0,lightIndex=0;
+let box,inner=false,loaded=true,t=0,yaw=-13,pitch=44,zoom=1,anim=0,frame=0,kind=0,lightIndex=0;
 const envgen=new T.PMREMGenerator(renderer);
 let room=new RoomEnvironment(renderer);
 const env=envgen.fromScene(room,.04);scene.environment=env.texture;room.dispose();envgen.dispose();
@@ -57616,8 +57616,9 @@ function updateLight(i){
  box.root.traverse(n=>{if(n.isMesh)for(let m of [n.material].flat())m.envMapIntensity=[.235,.25,.22][i]});
  redraw()
 }
+function framing(){return kind===0?.84+.16*ease(t):1}
 function fit(width,height){
- const a=yaw*rad,b=(pitch+(kind===0?16*ease((t-.25)/.75):0))*rad;
+ const a=yaw*rad,b=(pitch+(kind===0?8*ease((t-.25)/.75):0))*rad;
  let dir=new T.Vector3(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)),u=new T.Vector3(Math.cos(a),0,-Math.sin(a)),v=new T.Vector3().crossVectors(dir,u);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  function include(x,y,z,mat){
@@ -57635,7 +57636,7 @@ function fit(width,height){
   const b=box.sheet.geometry.boundingBox;
   for(let x of [b.min.x,b.max.x])for(let z of [b.min.z,b.max.z])include(x,0,z,box.sheet.matrixWorld)
  }
- let ratio=width/height,half=Math.max((maxX-minX)/ratio,maxY-minY)*.594/zoom;
+ let ratio=width/height,half=Math.max((maxX-minX)/ratio,maxY-minY)*.594/(zoom*framing());
  if(height<500&&width<800)half*=1.08;
  let center=u.clone().multiplyScalar((minX+maxX)/2).addScaledVector(v,(minY+maxY)/2);
  cam.position.copy(center).addScaledVector(dir,1000);cam.up.copy(v);cam.lookAt(center);Object.assign(cam,{left:-half*ratio,right:half*ratio,top:half,bottom:-half});cam.updateProjectionMatrix();
@@ -57665,7 +57666,7 @@ function loadBox(i){
  position(t);updateLight(lightIndex)
 }
 function preset(i){
- [yaw,pitch,zoom]=[[-17,36,1],[0,0,1],[180,0,1],[0,90,1],[-90,0,1],[90,0,1],[180,-90,1],[-9,69,1.15]][i];kind=i;indicate('views',i);redraw()
+ [yaw,pitch,zoom]=[[-13,44,1],[0,0,1],[180,0,1],[0,90,1],[-90,0,1],[90,0,1],[180,-90,1],[-9,69,1.15]][i];kind=i;indicate('views',i);redraw()
 }
 const cache=[];
 function linkGroup(id,fn){[...$(id).children].forEach((n,i)=>n.onclick=()=>{indicate(id,i);fn(i)})}
@@ -57698,7 +57699,7 @@ function controls(){
  view.onpointermove=e=>{
  if(!pts.has(e.pointerId))return;let p=pts.get(e.pointerId),n={x:e.clientX,y:e.clientY};
  if(pts.size>1){let d=dist();pts.set(e.pointerId,n);if(d)magnify(dist()/d)}
- else{if(kind===0)pitch+=16*ease((t-.25)/.75);kind=-1;yaw-=(n.x-p.x)*.38;pitch=clamp(pitch+(n.y-p.y)*.38,-90,90);pts.set(e.pointerId,n);indicate('views',-1);redraw()}
+ else{if(kind===0){pitch+=8*ease((t-.25)/.75);zoom*=framing()}kind=-1;yaw-=(n.x-p.x)*.38;pitch=clamp(pitch+(n.y-p.y)*.38,-90,90);pts.set(e.pointerId,n);indicate('views',-1);redraw()}
  };
  view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>pts.delete(e.pointerId);
  view.ondblclick=()=>preset(0);
