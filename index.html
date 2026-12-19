@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qupet · 九色展示 | 书型磁吸礼盒</title>
+<title>Qupet · 十色展示 | 书型磁吸礼盒</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:#302722;--red:#a92520;--muted:#806f65;--line:#e7e0d8;background:#fffdf9}header{height:70px;display:flex;align-items:center;padding:0 3vw;gap:20px;border-bottom:1px solid var(--line)}.brand{font:bold 28px/1 Arial;color:var(--red);letter-spacing:-1.6px}.brand sup{font:10px Arial;vertical-align:top}header b{font-size:14px;letter-spacing:.13em;font-weight:500;border-left:1px solid #dacfc3;padding-left:20px}header span:last-child{margin-left:auto;font-size:12px;letter-spacing:.12em;color:#866e5b}
 main{display:grid;grid-template-columns:minmax(0,1fr) 324px;min-height:calc(100svh - 70px)}section{position:relative;min-height:530px;background:radial-gradient(ellipse at 50% 37%,#fffefa,#f1ebe3 96%);overflow:hidden}
@@ -18,8 +18,11 @@ button[aria-pressed=true]{border-color:var(--red);color:var(--red);background:co
 .nav small{font-variant-numeric:tabular-nums}h1{font-size:21px;margin:0}.brand{color:#ac201a}
 button.primary:hover{background:var(--red);filter:brightness(.9)}
 @media(max-width:360px){aside{padding:12px}#colors button{padding-left:5px}}
+#colors{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#colors button{flex-direction:column;padding:6px 0;gap:4px;font-size:12px}
+#colors i{width:21px;height:21px}
 </style></head>
-<body><header><span class="brand">Qupet<sup>®</sup></span><b>书型磁吸礼盒</b><span>礼盒配色　/　09</span></header>
+<body><header><span class="brand">Qupet<sup>®</sup></span><b>书型磁吸礼盒</b><span>礼盒配色　/　10</span></header>
 <main><section id="studio"><canvas id="scene" aria-label="可旋转的书型磁吸礼盒"></canvas>
 <div class="tools"><span id="mode">外尺寸版</span><button id="home">重置视角</button></div>
 <div class="hint"><span>拖动旋转　·　滚轮或双指缩放</span><div><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button></div></div>
@@ -57475,11 +57478,15 @@ const schemes=[
  ['抹茶绿','#497337','#62884d','#fff4d9'],
  ['奶油白','#e1cfb5','#f3e7d4','#fff6e4'],
  ['藏青','#213449','#354c65','#fff2dc'],
- ['琥珀金','#b96b13','#d68e32','#fff3d3']
+ ['琥珀金','#b96b13','#d68e32','#fff3d3'],
+ ['雾蓝','#5795c9','#78addb','#f7faff']
 ];
-let current=0;
+let current=0,foilTitle;
 const layers=[];
 function initColors(){
+ const mask=mats.cover.metalnessMap.image,ctx=mask.getContext('2d');
+ const x=Math.floor(mask.width*.36);
+ foilTitle={ctx,x,plate:ctx.getImageData(x,0,mask.width-x,Math.ceil(mask.height*.28))};
  for(const key of ['cover','bottom','front','spine','left','right','lining','flapLiner']){
   const map=mats[key].map,img=map.image,w=img.width,h=img.height;
   const c=canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});
@@ -57505,9 +57512,15 @@ function choose(index){
  const i=(index+schemes.length)%schemes.length;
  const [name,base,light,ivory]=schemes[i],pale=i===6;
  const rgb=s=>[1,3,5].map(j=>parseInt(s.slice(j,j+2),16));
- const a=rgb(base),b=rgb(light),cream=rgb(ivory),ink=[144,91,36];
+ const a=rgb(base),b=rgb(light),cream=rgb(ivory),ink=i===9?[193,148,75]:[144,91,36];
  const mix=(x,y,k)=>x.map((v,j)=>v+(y[j]-v)*k);
  if(i!==current){
+ if(i===9||current===9){
+  const {ctx,x,plate}=foilTitle;
+  if(i===9){ctx.fillStyle='rgb(0,182,0)';ctx.fillRect(x,0,plate.width,plate.height)}
+  else ctx.putImageData(plate,x,0);
+  mats.cover.metalnessMap.needsUpdate=true;
+ }
  for(const {key,map,w,h,ctx,data,pixels,original} of layers){
   if(!i)pixels.set(original);
   else{
@@ -57531,9 +57544,16 @@ function choose(index){
    }
    for(let k=0;k<pixels.length;k++){
     const v=original[k],r=v&255,g=(v>>8)&255,bl=(v>>16)&255;
-    if(r-bl>50&&g-bl>20&&g>90){pixels[k]=v;continue}
+    if(r-bl>50&&g-bl>20&&g>90){
+     pixels[k]=v;
+     if(i===9){
+      if(lid&&k<w*h*.28&&k%w>w*.36)pixels[k]=0xffeffaff;
+      else if(waves||(lid&&k%w<w*.35&&k<w*h*.68))pixels[k]=0xffb4d0e6;
+     }
+     continue
+    }
     let detail=false;
-    if(lid&&(pale||i===4||i===7)){
+    if(lid&&(pale||i===4||i===7||i===9)){
      const x=(k%w)/w,y=k/(w*h);
      detail=(Math.hypot((x-.55)*1.44,y-.45)<.079)||
       (i!==7&&x>.516&&x<.59&&y>.711&&y<.78)||
@@ -57551,8 +57571,8 @@ function choose(index){
  }
  current=i;indicate('colors',i);
  $('colorName').textContent=name+(i?' · 烫金':'与淡金');
- $('count').textContent='0'+(i+1)+' / 09';
- document.body.style.setProperty('--red',pale?'#93662f':base);
+ $('count').textContent=String(i+1).padStart(2,'0')+' / '+schemes.length;
+ document.body.style.setProperty('--red',pale?'#93662f':i===9?'#3877a9':base);
  redraw()
 }
 
@@ -57705,7 +57725,7 @@ function controls(){
  new ResizeObserver(resize).observe($('studio'))
 }
 async function main(){
- await materials();loadBox(0);controls();initColors();choose(1);resize();draw();$('loading').hidden=true;window.ready=true
+ await materials();loadBox(0);controls();initColors();choose(new URLSearchParams(location.search).get('color')==='mist'?9:1);resize();draw();$('loading').hidden=true;window.ready=true
 }
 main().catch(e=>{$('loading').textContent='无法载入，请使用支持 WebGL 的浏览器打开。';console.error(e)})
 </script></body></html>
